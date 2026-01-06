@@ -211,6 +211,20 @@
             justify-content: space-between;
             align-items: center;
         }
+        .pr-list-content.hidden {
+            display: none;
+        }
+
+        .toggle-arrow {
+            display: inline-block;
+            transition: transform 0.2s;
+            margin-right: 0.5rem;
+            font-size: 0.75rem;
+        }
+
+        .toggle-arrow.open {
+            transform: rotate(90deg);
+        }
 
         .add-pr-btn {
             background: #238636;
@@ -548,39 +562,34 @@
                         <span class="stat-label">PRs Opened</span>
                         <div class="stat-input">
                             <input type="number" id="p1PRs" value="0" min="0" onchange="calculateScores()">
-                            <span class="stat-points">×3</span>
-                        </div>
-                    </div>
-                    <div class="stat-row">
-                        <span class="stat-label">PRs Merged</span>
-                        <div class="stat-input">
-                            <input type="number" id="p1Merged" value="0" min="0" onchange="calculateScores()">
-                            <span class="stat-points">×5</span>
+                            <span class="stat-points">×1</span>
                         </div>
                     </div>
                     <div class="stat-row">
                         <span class="stat-label">Reviews Done</span>
                         <div class="stat-input">
                             <input type="number" id="p1Reviews" value="0" min="0" onchange="calculateScores()">
-                            <span class="stat-points">×2</span>
-                        </div>
-                    </div>
-                    <div class="stat-row">
-                        <span class="stat-label">Review Comments</span>
-                        <div class="stat-input">
-                            <input type="number" id="p1Comments" value="0" min="0" onchange="calculateScores()">
                             <span class="stat-points">×1</span>
                         </div>
                     </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Grant Sent</span>
+                        <div class="stat-input">
+                            <input type="number" id="p1grant" value="0" min="0" onchange="calculateScores()">
+                            <span class="stat-points">×0.5</span>
+                        </div>
+                    </div>
                 </div>
-
                 <div class="pr-list">
-                    <h3>
+                <h3 onclick="togglePRList(1)" style="cursor: pointer;">
+                    <span>
+                        <span class="toggle-arrow" id="p1Arrow">▶</span>
                         PR Links
-                        <button class="add-pr-btn" onclick="addPR(1)">+ Add</button>
-                    </h3>
-                    <div id="p1PRList"></div>
-                </div>
+                    </span>
+                    <button class="add-pr-btn" onclick="event.stopPropagation(); addPR(1)">+ Add</button>
+                </h3>
+                <div id="p1PRList" class="pr-list-content hidden"></div>
+            </div>
             </div>
 
             <div class="vs">VS</div>
@@ -599,38 +608,33 @@
                         <span class="stat-label">PRs Opened</span>
                         <div class="stat-input">
                             <input type="number" id="p2PRs" value="0" min="0" onchange="calculateScores()">
-                            <span class="stat-points">×3</span>
-                        </div>
-                    </div>
-                    <div class="stat-row">
-                        <span class="stat-label">PRs Merged</span>
-                        <div class="stat-input">
-                            <input type="number" id="p2Merged" value="0" min="0" onchange="calculateScores()">
-                            <span class="stat-points">×5</span>
+                            <span class="stat-points">×1</span>
                         </div>
                     </div>
                     <div class="stat-row">
                         <span class="stat-label">Reviews Done</span>
                         <div class="stat-input">
                             <input type="number" id="p2Reviews" value="0" min="0" onchange="calculateScores()">
-                            <span class="stat-points">×2</span>
-                        </div>
-                    </div>
-                    <div class="stat-row">
-                        <span class="stat-label">Review Comments</span>
-                        <div class="stat-input">
-                            <input type="number" id="p2Comments" value="0" min="0" onchange="calculateScores()">
                             <span class="stat-points">×1</span>
                         </div>
                     </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Grant Sent</span>
+                        <div class="stat-input">
+                            <input type="number" id="p2grant" value="0" min="0" onchange="calculateScores()">
+                            <span class="stat-points">×0.5</span>
+                        </div>
+                    </div>
                 </div>
-
                 <div class="pr-list">
-                    <h3>
-                        PR Links
-                        <button class="add-pr-btn" onclick="addPR(2)">+ Add</button>
+                    <h3 onclick="togglePRList(2)" style="cursor: pointer;">
+                        <span>
+                            <span class="toggle-arrow" id="p2Arrow">▶</span>
+                            PR Links
+                        </span>
+                        <button class="add-pr-btn" onclick="event.stopPropagation(); addPR(2)">+ Add</button>
                     </h3>
-                    <div id="p2PRList"></div>
+                    <div id="p2PRList" class="pr-list-content hidden"></div>
                 </div>
             </div>
         </div>
@@ -666,7 +670,7 @@
             <div class="no-history" id="noHistory">No battles recorded yet. Start competing!</div>
             
             <div class="points-legend">
-                <strong>Scoring:</strong> PR Opened = 3pts | PR Merged = 5pts | Review = 2pts | Comment = 1pt
+                <strong>Scoring:</strong> PR Opened = 1pt | Review = 1pt | Grant = 0.5pt
             </div>
         </div>
     </div>
@@ -683,8 +687,8 @@
             players: { p1: 'Player 1', p2: 'Player 2' },
             history: [],
             currentWeek: {
-                p1: { prs: 0, merged: 0, reviews: 0, comments: 0, prLinks: [] },
-                p2: { prs: 0, merged: 0, reviews: 0, comments: 0, prLinks: [] }
+                p1: { prs: 0,  reviews: 0,  prLinks: [] },
+                p2: { prs: 0,  reviews: 0,  prLinks: [] }
             }
         };
 
@@ -708,6 +712,13 @@
             const friday = new Date(today);
             friday.setDate(today.getDate() + (daysUntilFriday === 0 ? 0 : daysUntilFriday));
             document.getElementById('weekDate').value = friday.toISOString().split('T')[0];
+        }
+
+        function togglePRList(player) {
+        const list = document.getElementById(`p${player}PRList`);
+        const arrow = document.getElementById(`p${player}Arrow`);
+        list.classList.toggle('hidden');
+        arrow.classList.toggle('open');
         }
 
         async function loadData() {
@@ -746,9 +757,8 @@
                             week: weekDate,
                             p1: {
                                 prs: week.p1_prs,
-                                merged: week.p1_merged,
                                 reviews: week.p1_reviews,
-                                comments: week.p1_comments,
+                                grant: week.p1_grant,
                                 total: week.p1_total,
                                 prLinks: weekPrLinks
                                     .filter(pr => pr.player === 1)
@@ -756,9 +766,8 @@
                             },
                             p2: {
                                 prs: week.p2_prs,
-                                merged: week.p2_merged,
                                 reviews: week.p2_reviews,
-                                comments: week.p2_comments,
+                                grant: week.p2_grant,
                                 total: week.p2_total,
                                 prLinks: weekPrLinks
                                     .filter(pr => pr.player === 2)
@@ -816,19 +825,17 @@
             } else {
                 state.currentWeek = {
                     week: weekDate,
-                    p1: { prs: 0, merged: 0, reviews: 0, comments: 0, prLinks: [] },
-                    p2: { prs: 0, merged: 0, reviews: 0, comments: 0, prLinks: [] }
+                    p1: { prs: 0,  reviews: 0,  prLinks: [] },
+                    p2: { prs: 0,  reviews: 0,  prLinks: [] }
                 };
             }
 
             document.getElementById('p1PRs').value = state.currentWeek.p1.prs;
-            document.getElementById('p1Merged').value = state.currentWeek.p1.merged;
             document.getElementById('p1Reviews').value = state.currentWeek.p1.reviews;
-            document.getElementById('p1Comments').value = state.currentWeek.p1.comments;
+            document.getElementById('p1grant').value = state.currentWeek.p1.grant;
             document.getElementById('p2PRs').value = state.currentWeek.p2.prs;
-            document.getElementById('p2Merged').value = state.currentWeek.p2.merged;
             document.getElementById('p2Reviews').value = state.currentWeek.p2.reviews;
-            document.getElementById('p2Comments').value = state.currentWeek.p2.comments;
+            document.getElementById('p2grant').value = state.currentWeek.p2.grant;
 
             renderPRLists();
             calculateScores();
@@ -857,14 +864,12 @@
                     .upsert({
                         week_date: weekDate,
                         p1_prs: state.currentWeek.p1.prs,
-                        p1_merged: state.currentWeek.p1.merged,
                         p1_reviews: state.currentWeek.p1.reviews,
-                        p1_comments: state.currentWeek.p1.comments,
+                        p1_grant: state.currentWeek.p1.grant,
                         p1_total: state.currentWeek.p1.total,
                         p2_prs: state.currentWeek.p2.prs,
-                        p2_merged: state.currentWeek.p2.merged,
                         p2_reviews: state.currentWeek.p2.reviews,
-                        p2_comments: state.currentWeek.p2.comments,
+                        p2_grant: state.currentWeek.p2.grant,
                         p2_total: state.currentWeek.p2.total
                     }, { onConflict: 'week_date' });
 
@@ -948,18 +953,16 @@
         function resetCurrentWeek() {
             state.currentWeek = {
                 week: document.getElementById('weekDate').value,
-                p1: { prs: 0, merged: 0, reviews: 0, comments: 0, prLinks: [] },
-                p2: { prs: 0, merged: 0, reviews: 0, comments: 0, prLinks: [] }
+                p1: { prs: 0,  reviews: 0,  prLinks: [] },
+                p2: { prs: 0,  reviews: 0,  prLinks: [] }
             };
             
             document.getElementById('p1PRs').value = 0;
-            document.getElementById('p1Merged').value = 0;
             document.getElementById('p1Reviews').value = 0;
-            document.getElementById('p1Comments').value = 0;
+            document.getElementById('p1grant').value = 0;
             document.getElementById('p2PRs').value = 0;
-            document.getElementById('p2Merged').value = 0;
             document.getElementById('p2Reviews').value = 0;
-            document.getElementById('p2Comments').value = 0;
+            document.getElementById('p2grant').value = 0;
             
             renderPRLists();
             calculateScores();
@@ -967,13 +970,11 @@
 
         function collectCurrentWeekData() {
             state.currentWeek.p1.prs = parseInt(document.getElementById('p1PRs').value) || 0;
-            state.currentWeek.p1.merged = parseInt(document.getElementById('p1Merged').value) || 0;
             state.currentWeek.p1.reviews = parseInt(document.getElementById('p1Reviews').value) || 0;
-            state.currentWeek.p1.comments = parseInt(document.getElementById('p1Comments').value) || 0;
+            state.currentWeek.p1.grant = parseInt(document.getElementById('p1grant').value) || 0;
             state.currentWeek.p2.prs = parseInt(document.getElementById('p2PRs').value) || 0;
-            state.currentWeek.p2.merged = parseInt(document.getElementById('p2Merged').value) || 0;
             state.currentWeek.p2.reviews = parseInt(document.getElementById('p2Reviews').value) || 0;
-            state.currentWeek.p2.comments = parseInt(document.getElementById('p2Comments').value) || 0;
+            state.currentWeek.p2.grant = parseInt(document.getElementById('p2grant').value) || 0;
         }
 
         function addPR(player) {
@@ -1045,7 +1046,7 @@
         }
 
         function calcTotal(p) {
-            return (p.prs * 3) + (p.merged * 5) + (p.reviews * 2) + (p.comments * 1);
+            return p.prs  + p.reviews + (p.grant*0.5);
         }
 
         function calculateScores() {
