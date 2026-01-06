@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PR Score Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         * {
             margin: 0;
@@ -78,6 +79,16 @@
             gap: 2rem;
             align-items: start;
             margin-bottom: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .scoreboard {
+                grid-template-columns: 1fr;
+            }
+            .vs {
+                text-align: center;
+                padding: 1rem 0 !important;
+            }
         }
 
         .player-card {
@@ -315,6 +326,7 @@
             gap: 0.5rem;
             justify-content: center;
             margin-bottom: 2rem;
+            flex-wrap: wrap;
         }
 
         .btn {
@@ -330,6 +342,12 @@
 
         .btn:hover {
             background: #2ea043;
+        }
+
+        .btn:disabled {
+            background: #21262d;
+            color: #6e7681;
+            cursor: not-allowed;
         }
 
         .btn-secondary {
@@ -353,6 +371,8 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
         }
 
         .history-header h2 {
@@ -443,15 +463,53 @@
             color: #f85149;
         }
 
+        .storage-status.loading {
+            color: #58a6ff;
+        }
+
         .pr-empty {
             color: #6e7681;
             font-size: 0.8rem;
             text-align: center;
             padding: 0.5rem;
         }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(13, 17, 23, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .loading-overlay.hidden {
+            display: none;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #30363d;
+            border-top-color: #58a6ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+    </div>
+
     <div class="container">
         <h1>⚔️ PR Battle Dashboard</h1>
         
@@ -479,7 +537,7 @@
             <div class="player-card" id="player1Card">
                 <div class="player-header">
                     <div class="player-name">
-                        <input type="text" id="player1Name" value="Player 1" onchange="saveData()">
+                        <input type="text" id="player1Name" value="Player 1" onchange="savePlayers()">
                     </div>
                     <div class="total-score" id="player1Total">0</div>
                 </div>
@@ -530,7 +588,7 @@
             <div class="player-card" id="player2Card">
                 <div class="player-header">
                     <div class="player-name">
-                        <input type="text" id="player2Name" value="Player 2" onchange="saveData()">
+                        <input type="text" id="player2Name" value="Player 2" onchange="savePlayers()">
                     </div>
                     <div class="total-score" id="player2Total">0</div>
                 </div>
@@ -578,7 +636,7 @@
         </div>
 
         <div class="actions">
-            <button class="btn" onclick="saveWeek()">💾 Save Week</button>
+            <button class="btn" onclick="saveWeek()" id="saveBtn">💾 Save Week</button>
             <button class="btn btn-secondary" onclick="resetCurrentWeek()">🔄 Reset</button>
             <button class="btn btn-secondary" onclick="deleteWeek()">🗑️ Delete Week</button>
         </div>
@@ -614,6 +672,12 @@
     </div>
 
     <script>
+        // Supabase configuration
+        const SUPABASE_URL = 'https://fapgllpjzbwmanxwztuq.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_UCDQDr-TdB7vspZeKwruYw_54Lqe-5U';
+        
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
         // State
         let state = {
             players: { p1: 'Player 1', p2: 'Player 2' },
@@ -624,13 +688,17 @@
             }
         };
 
-        const STORAGE_KEY = 'pr-battle-data';
+        function showLoading(show) {
+            document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
+        }
 
-        function init() {
+        async function init() {
+            showLoading(true);
             setDefaultWeekDate();
-            loadData();
+            await loadData();
             loadWeek();
             updateUI();
+            showLoading(false);
         }
 
         function setDefaultWeekDate() {
@@ -642,37 +710,94 @@
             document.getElementById('weekDate').value = friday.toISOString().split('T')[0];
         }
 
-        function loadData() {
+        async function loadData() {
             try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved) {
-                    const data = JSON.parse(saved);
-                    state.players = data.players || state.players;
-                    state.history = data.history || [];
-                    setStatus('Data loaded from browser', 'saved');
-                } else {
-                    setStatus('No saved data - use Import to restore', '');
+                setStatus('Loading...', 'loading');
+
+                // Load players
+                const { data: playersData, error: playersError } = await db
+                    .from('players')
+                    .select('*')
+                    .limit(1)
+                    .single();
+
+                if (playersData) {
+                    state.players = { p1: playersData.p1_name, p2: playersData.p2_name };
                 }
+
+                // Load weeks
+                const { data: weeksData, error: weeksError } = await db
+                    .from('weeks')
+                    .select('*')
+                    .order('week_date', { ascending: false });
+
+                // Load PR links
+                const { data: prLinksData, error: prLinksError } = await db
+                    .from('pr_links')
+                    .select('*')
+                    .order('id');
+
+                if (weeksData) {
+                    state.history = weeksData.map(week => {
+                        const weekDate = week.week_date;
+                        const weekPrLinks = (prLinksData || []).filter(pr => pr.week_date === weekDate);
+
+                        return {
+                            week: weekDate,
+                            p1: {
+                                prs: week.p1_prs,
+                                merged: week.p1_merged,
+                                reviews: week.p1_reviews,
+                                comments: week.p1_comments,
+                                total: week.p1_total,
+                                prLinks: weekPrLinks
+                                    .filter(pr => pr.player === 1)
+                                    .map(pr => ({ id: pr.id, type: pr.pr_type, title: pr.title, url: pr.url }))
+                            },
+                            p2: {
+                                prs: week.p2_prs,
+                                merged: week.p2_merged,
+                                reviews: week.p2_reviews,
+                                comments: week.p2_comments,
+                                total: week.p2_total,
+                                prLinks: weekPrLinks
+                                    .filter(pr => pr.player === 2)
+                                    .map(pr => ({ id: pr.id, type: pr.pr_type, title: pr.title, url: pr.url }))
+                            }
+                        };
+                    });
+                }
+
+                setStatus('Connected to Supabase ✓', 'saved');
             } catch (e) {
-                console.log('No existing data:', e);
-                setStatus('Starting fresh', '');
+                console.error('Load error:', e);
+                setStatus('Failed to load - check console', 'error');
             }
         }
 
-        function saveData() {
+        async function savePlayers() {
             try {
                 state.players.p1 = document.getElementById('player1Name').value || 'Player 1';
                 state.players.p2 = document.getElementById('player2Name').value || 'Player 2';
-                
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                    players: state.players,
-                    history: state.history
-                }));
-                setStatus('Saved ✓ (Export to backup)', 'saved');
+
+                const { data: existing } = await db.from('players').select('id').limit(1).single();
+
+                if (existing) {
+                    await db
+                        .from('players')
+                        .update({ p1_name: state.players.p1, p2_name: state.players.p2 })
+                        .eq('id', existing.id);
+                } else {
+                    await db
+                        .from('players')
+                        .insert({ p1_name: state.players.p1, p2_name: state.players.p2 });
+                }
+
+                setStatus('Players saved ✓', 'saved');
                 updateUI();
             } catch (e) {
-                console.error('Save error:', e);
-                setStatus('Save failed! Use Export to backup', 'error');
+                console.error('Save players error:', e);
+                setStatus('Failed to save players', 'error');
             }
         }
 
@@ -709,39 +834,111 @@
             calculateScores();
         }
 
-        function saveWeek() {
+        async function saveWeek() {
             const weekDate = document.getElementById('weekDate').value;
             if (!weekDate) {
                 alert('Please select a week date');
                 return;
             }
 
-            collectCurrentWeekData();
-            state.currentWeek.week = weekDate;
-            state.currentWeek.p1.total = calcTotal(state.currentWeek.p1);
-            state.currentWeek.p2.total = calcTotal(state.currentWeek.p2);
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
 
-            const existingIndex = state.history.findIndex(h => h.week === weekDate);
-            if (existingIndex >= 0) {
-                state.history[existingIndex] = JSON.parse(JSON.stringify(state.currentWeek));
-            } else {
-                state.history.push(JSON.parse(JSON.stringify(state.currentWeek)));
+            try {
+                collectCurrentWeekData();
+                state.currentWeek.week = weekDate;
+                state.currentWeek.p1.total = calcTotal(state.currentWeek.p1);
+                state.currentWeek.p2.total = calcTotal(state.currentWeek.p2);
+
+                // Upsert week data
+                const { error: weekError } = await db
+                    .from('weeks')
+                    .upsert({
+                        week_date: weekDate,
+                        p1_prs: state.currentWeek.p1.prs,
+                        p1_merged: state.currentWeek.p1.merged,
+                        p1_reviews: state.currentWeek.p1.reviews,
+                        p1_comments: state.currentWeek.p1.comments,
+                        p1_total: state.currentWeek.p1.total,
+                        p2_prs: state.currentWeek.p2.prs,
+                        p2_merged: state.currentWeek.p2.merged,
+                        p2_reviews: state.currentWeek.p2.reviews,
+                        p2_comments: state.currentWeek.p2.comments,
+                        p2_total: state.currentWeek.p2.total
+                    }, { onConflict: 'week_date' });
+
+                if (weekError) throw weekError;
+
+                // Delete existing PR links for this week
+                await db.from('pr_links').delete().eq('week_date', weekDate);
+
+                // Insert new PR links
+                const prLinksToInsert = [];
+                state.currentWeek.p1.prLinks.forEach(pr => {
+                    prLinksToInsert.push({
+                        week_date: weekDate,
+                        player: 1,
+                        pr_type: pr.type,
+                        title: pr.title,
+                        url: pr.url
+                    });
+                });
+                state.currentWeek.p2.prLinks.forEach(pr => {
+                    prLinksToInsert.push({
+                        week_date: weekDate,
+                        player: 2,
+                        pr_type: pr.type,
+                        title: pr.title,
+                        url: pr.url
+                    });
+                });
+
+                if (prLinksToInsert.length > 0) {
+                    const { error: prError } = await db.from('pr_links').insert(prLinksToInsert);
+                    if (prError) throw prError;
+                }
+
+                // Update local state
+                const existingIndex = state.history.findIndex(h => h.week === weekDate);
+                if (existingIndex >= 0) {
+                    state.history[existingIndex] = JSON.parse(JSON.stringify(state.currentWeek));
+                } else {
+                    state.history.push(JSON.parse(JSON.stringify(state.currentWeek)));
+                }
+                state.history.sort((a, b) => new Date(b.week) - new Date(a.week));
+
+                updateUI();
+                setStatus('Week saved ✓', 'saved');
+                alert('Week saved! 🎉');
+            } catch (e) {
+                console.error('Save week error:', e);
+                setStatus('Failed to save: ' + e.message, 'error');
+                alert('Failed to save. Check console for details.');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = '💾 Save Week';
             }
-
-            state.history.sort((a, b) => new Date(b.week) - new Date(a.week));
-            saveData();
-            alert('Week saved! 🎉');
         }
 
-        function deleteWeek() {
+        async function deleteWeek() {
             const weekDate = document.getElementById('weekDate').value;
             const idx = state.history.findIndex(h => h.week === weekDate);
             
             if (idx >= 0) {
                 if (confirm(`Delete week ${formatDate(weekDate)}?`)) {
-                    state.history.splice(idx, 1);
-                    saveData();
-                    resetCurrentWeek();
+                    try {
+                        await db.from('pr_links').delete().eq('week_date', weekDate);
+                        await db.from('weeks').delete().eq('week_date', weekDate);
+
+                        state.history.splice(idx, 1);
+                        updateUI();
+                        resetCurrentWeek();
+                        setStatus('Week deleted ✓', 'saved');
+                    } catch (e) {
+                        console.error('Delete error:', e);
+                        setStatus('Failed to delete week', 'error');
+                    }
                 }
             } else {
                 alert('This week has not been saved yet.');
@@ -962,23 +1159,43 @@
             document.getElementById('importFile').click();
         }
 
-        function handleImport(event) {
+        async function handleImport(event) {
             const file = event.target.files[0];
             if (!file) return;
 
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = async function(e) {
                 try {
                     const data = JSON.parse(e.target.result);
                     
-                    if (confirm('This will replace all current data. Continue?')) {
-                        state.players = data.players || state.players;
-                        state.history = data.history || [];
-                        saveData();
+                    if (confirm('This will import data. Existing weeks with same dates will be overwritten. Continue?')) {
+                        showLoading(true);
+
+                        // Save players
+                        if (data.players) {
+                            state.players = data.players;
+                            await savePlayers();
+                        }
+
+                        // Save each week
+                        if (data.history) {
+                            for (const week of data.history) {
+                                state.currentWeek = week;
+                                state.currentWeek.p1.total = calcTotal(week.p1);
+                                state.currentWeek.p2.total = calcTotal(week.p2);
+                                document.getElementById('weekDate').value = week.week;
+                                await saveWeek();
+                            }
+                        }
+
+                        await loadData();
                         loadWeek();
+                        updateUI();
+                        showLoading(false);
                         alert('Import successful!');
                     }
                 } catch (err) {
+                    showLoading(false);
                     alert('Import failed: ' + err.message);
                 }
             };
@@ -986,6 +1203,7 @@
             event.target.value = '';
         }
 
+        // Start
         init();
     </script>
 </body>
