@@ -576,7 +576,7 @@
                         <span class="stat-label">Grant Sent</span>
                         <div class="stat-input">
                             <input type="number" id="p1grant" value="0" min="0" onchange="calculateScores()">
-                            <span class="stat-points">×1.5</span>
+                            <span class="stat-points">×2.5</span>
                         </div>
                     </div>
                 </div>
@@ -622,7 +622,7 @@
                         <span class="stat-label">Grant Sent</span>
                         <div class="stat-input">
                             <input type="number" id="p2grant" value="0" min="0" onchange="calculateScores()">
-                            <span class="stat-points">×1.5</span>
+                            <span class="stat-points">×2.5</span>
                         </div>
                     </div>
                 </div>
@@ -670,7 +670,7 @@
             <div class="no-history" id="noHistory">No battles recorded yet. Start competing!</div>
             
             <div class="points-legend">
-                <strong>Scoring:</strong> PR Opened = 1pt | Review = 1pt | Grant = 1.5pt
+                <strong>Scoring:</strong> PR Opened = 1pt | Review = 1pt | Grant = 2.5pt
             </div>
         </div>
     </div>
@@ -1046,7 +1046,7 @@
         }
 
         function calcTotal(p) {
-            return p.prs  + p.reviews + (p.grant*1.5);
+            return p.prs  + p.reviews + (p.grant*2.5);
         }
 
         function calculateScores() {
