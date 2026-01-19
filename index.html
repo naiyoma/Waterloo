@@ -27,7 +27,7 @@
 
         h1 {
             text-align: center;
-            margin-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
             color: #f0f6fc;
             font-size: 1.8rem;
         }
@@ -42,7 +42,7 @@
             background: #21262d;
             border: 1px solid #30363d;
             color: #c9d1d9;
-            padding: 0.5rem 1rem;
+            padding: 1.5rem 1rem;
             border-radius: 6px;
             font-size: 1rem;
             cursor: pointer;
@@ -151,8 +151,8 @@
             font-size: 0.85rem;
             color: #8b949e;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 0.5rem;
+            letter-spacing: 1.5px;
+            margin-bottom: 1.5rem;
             border-bottom: 1px solid #30363d;
             padding-bottom: 0.25rem;
         }
@@ -161,7 +161,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 0.5rem 0;
+            padding: 1.5rem 0;
         }
 
         .stat-label {
@@ -172,7 +172,7 @@
         .stat-input {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 1.5rem;
         }
 
         .stat-input input[type="number"] {
@@ -182,7 +182,7 @@
             font-size: 1rem;
             font-weight: 600;
             width: 60px;
-            padding: 0.25rem 0.5rem;
+            padding: 0.25rem 1.5rem;
             border-radius: 4px;
             text-align: center;
         }
@@ -205,8 +205,8 @@
             font-size: 0.85rem;
             color: #8b949e;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 0.5rem;
+            letter-spacing: 1.5px;
+            margin-bottom: 1.5rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -218,7 +218,7 @@
         .toggle-arrow {
             display: inline-block;
             transition: transform 0.2s;
-            margin-right: 0.5rem;
+            margin-right: 1.5rem;
             font-size: 0.75rem;
         }
 
@@ -230,7 +230,7 @@
             background: #238636;
             color: #fff;
             border: none;
-            padding: 0.2rem 0.5rem;
+            padding: 0.2rem 1.5rem;
             border-radius: 4px;
             font-size: 0.75rem;
             cursor: pointer;
@@ -243,8 +243,8 @@
         .pr-item {
             background: #21262d;
             border-radius: 6px;
-            padding: 0.5rem;
-            margin-bottom: 0.5rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
             font-size: 0.85rem;
         }
 
@@ -337,7 +337,7 @@
 
         .actions {
             display: flex;
-            gap: 0.5rem;
+            gap: 1.5rem;
             justify-content: center;
             margin-bottom: 2rem;
             flex-wrap: wrap;
@@ -386,7 +386,7 @@
             align-items: center;
             margin-bottom: 1rem;
             flex-wrap: wrap;
-            gap: 0.5rem;
+            gap: 1.5rem;
         }
 
         .history-header h2 {
@@ -396,7 +396,7 @@
 
         .history-btns {
             display: flex;
-            gap: 0.5rem;
+            gap: 1.5rem;
         }
 
         .history-table {
@@ -428,7 +428,7 @@
         .winner-badge {
             background: #238636;
             color: #fff;
-            padding: 0.2rem 0.5rem;
+            padding: 0.2rem 1.5rem;
             border-radius: 4px;
             font-size: 0.75rem;
             font-weight: 600;
@@ -437,7 +437,7 @@
         .tie-badge {
             background: #6e7681;
             color: #fff;
-            padding: 0.2rem 0.5rem;
+            padding: 0.2rem 1.5rem;
             border-radius: 4px;
             font-size: 0.75rem;
             font-weight: 600;
@@ -485,7 +485,7 @@
             color: #6e7681;
             font-size: 0.8rem;
             text-align: center;
-            padding: 0.5rem;
+            padding: 1.5rem;
         }
 
         .loading-overlay {
@@ -576,7 +576,7 @@
                         <span class="stat-label">Grant Sent</span>
                         <div class="stat-input">
                             <input type="number" id="p1grant" value="0" min="0" onchange="calculateScores()">
-                            <span class="stat-points">×0.5</span>
+                            <span class="stat-points">×1.5</span>
                         </div>
                     </div>
                 </div>
@@ -622,7 +622,7 @@
                         <span class="stat-label">Grant Sent</span>
                         <div class="stat-input">
                             <input type="number" id="p2grant" value="0" min="0" onchange="calculateScores()">
-                            <span class="stat-points">×0.5</span>
+                            <span class="stat-points">×1.5</span>
                         </div>
                     </div>
                 </div>
@@ -670,7 +670,7 @@
             <div class="no-history" id="noHistory">No battles recorded yet. Start competing!</div>
             
             <div class="points-legend">
-                <strong>Scoring:</strong> PR Opened = 1pt | Review = 1pt | Grant = 0.5pt
+                <strong>Scoring:</strong> PR Opened = 1pt | Review = 1pt | Grant = 1.5pt
             </div>
         </div>
     </div>
@@ -1046,7 +1046,7 @@
         }
 
         function calcTotal(p) {
-            return p.prs  + p.reviews + (p.grant*0.5);
+            return p.prs  + p.reviews + (p.grant*1.5);
         }
 
         function calculateScores() {
