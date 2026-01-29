@@ -579,6 +579,13 @@
                             <span class="stat-points">×2.5</span>
                         </div>
                     </div>
+                    <div class="stat-row">
+                        <span class="stat-label">PRs Updated</span>
+                        <div class="stat-input">
+                        <input type="number" id="p1Updated" value="0" min="0" onchange="calculateScores()">
+                        <span class="stat-points">×1</span>
+                    </div>
+                </div>
                 </div>
                 <div class="pr-list">
                 <h3 onclick="togglePRList(1)" style="cursor: pointer;">
@@ -625,6 +632,13 @@
                             <span class="stat-points">×2.5</span>
                         </div>
                     </div>
+                    <div class="stat-row">
+                        <span class="stat-label">PRs Updated</span>
+                        <div class="stat-input">
+                            <input type="number" id="p2Updated" value="0" min="0" onchange="calculateScores()">
+                            <span class="stat-points">×1</span>
+                        </div>
+                </div>
                 </div>
                 <div class="pr-list">
                     <h3 onclick="togglePRList(2)" style="cursor: pointer;">
@@ -670,7 +684,7 @@
             <div class="no-history" id="noHistory">No battles recorded yet. Start competing!</div>
             
             <div class="points-legend">
-                <strong>Scoring:</strong> PR Opened = 1pt | Review = 1pt | Grant = 2.5pt
+                <strong>Scoring:</strong> PR Opened = 1pt | PR Updated = 1pt | Review = 1pt | Grant = 2.5pt
             </div>
         </div>
     </div>
@@ -836,6 +850,8 @@
             document.getElementById('p2PRs').value = state.currentWeek.p2.prs;
             document.getElementById('p2Reviews').value = state.currentWeek.p2.reviews;
             document.getElementById('p2grant').value = state.currentWeek.p2.grant;
+            document.getElementById('p1Updated').value = state.currentWeek.p1.updated || 0;
+            document.getElementById('p2Updated').value = state.currentWeek.p2.updated || 0;
 
             renderPRLists();
             calculateScores();
@@ -866,8 +882,10 @@
                         p1_prs: state.currentWeek.p1.prs,
                         p1_reviews: state.currentWeek.p1.reviews,
                         p1_grant: state.currentWeek.p1.grant,
+                        p1_updated: state.currentWeek.p1.updated,
                         p1_total: state.currentWeek.p1.total,
                         p2_prs: state.currentWeek.p2.prs,
+                        p2_updated: state.currentWeek.p2.updated,
                         p2_reviews: state.currentWeek.p2.reviews,
                         p2_grant: state.currentWeek.p2.grant,
                         p2_total: state.currentWeek.p2.total
@@ -963,6 +981,8 @@
             document.getElementById('p2PRs').value = 0;
             document.getElementById('p2Reviews').value = 0;
             document.getElementById('p2grant').value = 0;
+            document.getElementById('p1Updated').value = 0;
+            document.getElementById('p2Updated').value = 0;
             
             renderPRLists();
             calculateScores();
@@ -975,6 +995,8 @@
             state.currentWeek.p2.prs = parseInt(document.getElementById('p2PRs').value) || 0;
             state.currentWeek.p2.reviews = parseInt(document.getElementById('p2Reviews').value) || 0;
             state.currentWeek.p2.grant = parseInt(document.getElementById('p2grant').value) || 0;
+            state.currentWeek.p1.updated = parseInt(document.getElementById('p1Updated').value) || 0;
+            state.currentWeek.p2.updated = parseInt(document.getElementById('p2Updated').value) || 0;
         }
 
         function addPR(player) {
@@ -1046,7 +1068,7 @@
         }
 
         function calcTotal(p) {
-            return p.prs  + p.reviews + (p.grant*2.5);
+            return p.prs + (p.updated || 0) + p.reviews + (p.grant * 2.5);
         }
 
         function calculateScores() {
